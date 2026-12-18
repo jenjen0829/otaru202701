@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#eaf3fa" />
+  <title>小樽冬日旅行 2027/1/7-1/11</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --ink: #294b68;
+      --ink-light: #527895;
+      --muted: #718ba1;
+      --bg-top: #e8f2fa;
+      --bg-mid: #f7fbfe;
+      --blue: #eaf3fa;
+      --blue-strong: #d5e6f4;
+      --pink: #f8e5ed;
+      --pink-text: #9d4e6f;
+      --line: #dce8f0;
+      --white: #ffffff;
+      --shadow: 0 10px 28px rgba(41, 75, 104, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      background: linear-gradient(180deg, #ddebf6 0%, #f1f7fc 100%);
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 35%, #ffffff 100%);
+      min-height: 100vh;
+      position: relative;
+      box-shadow: 0 20px 40px rgba(41, 75, 104, 0.12);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 88px;
+      overflow-x: hidden;
+    }
+
+    /* Icon helper */
+    .icon {
+      display: inline-block;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .icon-sm { width: 14px; height: 14px; }
+    .icon-md { width: 18px; height: 18px; }
+    .icon-lg { width: 20px; height: 20px; }
+
+    /* Falling Snow Effect */
+    .snow-layer {
+      position: fixed;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+    .flake {
+      position: absolute;
+      top: -12px;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 50%;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+      animation: snowfall linear infinite;
+    }
+    @keyframes snowfall {
+      0% { transform: translateY(-10px) translateX(0px); opacity: 0.9; }
+      50% { transform: translateY(50vh) translateX(12px); opacity: 0.7; }
+      100% { transform: translateY(105vh) translateX(-8px); opacity: 0.2; }
+    }
+
+    /* Header */
+    .hero {
+      position: relative;
+      z-index: 2;
+      margin: 14px 14px 4px 14px;
+      padding: 22px 20px 20px 20px;
+      border-radius: 26px;
+      background: linear-gradient(125deg, #d7e8f6 0%, #f7eaf0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .hero-snow-svg {
+      position: absolute;
+      right: -8px;
+      top: -12px;
+      width: 120px;
+      height: 120px;
+      color: rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      position: relative;
+      z-index: 2;
+    }
+    .eyebrow {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: #607d96;
+      margin-bottom: 6px;
+    }
+    .hero h1 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .hero-sub {
+      font-size: 12px;
+      color: #5c7992;
+    }
+    .pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      position: relative;
+      z-index: 2;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .edit-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(82, 120, 149, 0.2);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(41, 75, 104, 0.06);
+    }
+    .edit-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    /* Main Content */
+    .main {
+      position: relative;
+      z-index: 2;
+      padding: 12px 14px 16px 14px;
+      flex: 1;
+    }
+    .hidden { display: none !important; }
+
+    /* Day Tabs */
+    .day-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 12px 2px;
+      margin-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .day-tabs::-webkit-scrollbar { display: none; }
+    .day-tab {
+      flex-shrink: 0;
+      min-width: 68px;
+      padding: 9px 10px;
+      border-radius: 16px;
+      text-align: center;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .day-tab.active {
+      background: var(--ink-light);
+      color: #fff;
+      border-color: var(--ink-light);
+      box-shadow: 0 6px 14px rgba(82, 120, 149, 0.24);
+    }
+    .day-tab .d-label { font-size: 10px; font-weight: 800; letter-spacing: 0.05em; }
+    .day-tab .d-date { font-size: 14px; font-weight: 800; margin: 2px 0; }
+    .day-tab .d-week { font-size: 10px; opacity: 0.8; }
+
+    /* Edit Banner */
+    .edit-banner {
+      background: var(--pink);
+      border: 1px solid #eccfd9;
+      color: var(--pink-text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .edit-banner-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-add-small {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--ink-light);
+      color: #fff;
+      border: none;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 55px;
+      top: 18px;
+      bottom: 18px;
+      width: 2px;
+      background: var(--line);
+      z-index: 0;
+    }
+    .timeline-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+    .t-time {
+      width: 46px;
+      text-align: right;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-light);
+      padding-top: 13px;
+      flex-shrink: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .t-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 4px #f5fafe;
+    }
+    .dot-spot { background: #6ca6cd; }
+    .dot-food { background: #d98aa5; }
+    .dot-transport { background: #68a89a; }
+    .dot-hotel { background: #8c96c6; }
+
+    .t-card {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: 0 4px 14px rgba(41, 75, 104, 0.05);
+    }
+    .t-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+    .tag-spot { background: #e3f1fa; color: #36648b; }
+    .tag-food { background: #f8e5ed; color: #9d4e6f; }
+    .tag-transport { background: #e3f5f1; color: #2f6f62; }
+    .tag-hotel { background: #eaedf8; color: #4e5b8f; }
+
+    .t-title { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+    .t-note { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.55; white-space: pre-line; }
+    .map-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      color: var(--ink-light);
+      text-decoration: none;
+      background: var(--blue);
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-weight: 700;
+    }
+    .btn-del {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #fce8ee;
+      color: #b84a68;
+      border: none;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .card-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .btn-edit {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--blue);
+      color: var(--ink-light);
+      border: none;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .empty-box {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1.5px dashed #c8d9e6;
+      border-radius: 20px;
+      padding: 34px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Cards */
+    .card {
+      background: rgba(255, 255, 255, 0.94);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-title-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .sub-text { font-size: 12px; color: var(--muted); }
+
+    /* LightSplit Card */
+    .ls-card {
+      background: linear-gradient(135deg, #dcecf8 0%, #f6e7ee 100%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .ls-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    /* Buttons & Inputs */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--ink-light);
+      color: #fff;
+      border: none;
+      border-radius: 13px;
+      padding: 10px 15px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .input-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .text-input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--ink);
+      background: #fff;
+      outline-color: #9fc2dc;
+      font-family: inherit;
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin: 10px 0 4px 0;
+    }
+
+    /* Checklist */
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf3f8;
+      font-size: 14px;
+    }
+    .check-item:last-child { border-bottom: none; }
+    .check-box {
+      width: 21px;
+      height: 21px;
+      border-radius: 7px;
+      border: 1.5px solid #b8cddf;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .check-box.done {
+      background: var(--ink-light);
+      border-color: var(--ink-light);
+    }
+    .check-text { flex: 1; color: var(--ink); }
+    .check-text.done { text-decoration: line-through; color: #95abc0; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-around;
+      padding: 9px 6px 14px 6px;
+      z-index: 30;
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      color: #8ca3b8;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 14px;
+      border-radius: 14px;
+      transition: all 0.15s ease;
+    }
+    .nav-btn.active {
+      color: var(--ink);
+      background: var(--blue);
+    }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(41, 75, 104, 0.35);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      padding: 20px 18px 26px 18px;
+      box-shadow: 0 -10px 30px rgba(41, 75, 104, 0.15);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .flight-row {
+      background: var(--bg-mid);
+      border: 1px solid var(--line);
+      padding: 11px 12px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .flight-row:last-child { margin-bottom: 0; }
+    .rate-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .tip-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tip-list li {
+      position: relative;
+      padding-left: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .tip-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #9fc2dc;
+    }
+
+    /* Desktop Responsive Layout */
+    @media (min-width: 768px) {
+      body {
+        background: linear-gradient(180deg, #ddebf6 0%, #f1f7fc 100%);
+        padding: 24px 16px;
+      }
+      .app-container {
+        max-width: 1020px;
+        min-height: calc(100vh - 48px);
+        border-radius: 30px;
+        padding-bottom: 36px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+      }
+      .snow-layer {
+        max-width: 100%;
+      }
+      .hero {
+        margin: 22px 24px 8px 24px;
+        padding: 32px 34px 26px 34px;
+      }
+      .hero h1 {
+        font-size: 32px;
+      }
+      .hero-sub {
+        font-size: 14px;
+      }
+      .hero-snow-svg {
+        width: 150px;
+        height: 150px;
+        right: 12px;
+        top: -10px;
+      }
+      /* Move bottom-nav to a clean top bar on desktop */
+      .bottom-nav {
+        position: static;
+        transform: none;
+        max-width: 100%;
+        width: auto;
+        margin: 12px 24px 4px 24px;
+        border-top: none;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 6px;
+        justify-content: flex-start;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.88);
+        order: 2;
+      }
+      .hero {
+        order: 1;
+      }
+      .main {
+        order: 3;
+        padding: 12px 24px 24px 24px;
+      }
+      .nav-btn {
+        flex-direction: row;
+        gap: 7px;
+        padding: 9px 18px;
+        font-size: 13px;
+      }
+      .nav-btn .icon-lg {
+        width: 17px;
+        height: 17px;
+      }
+      .day-tabs {
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .day-tab {
+        min-width: 110px;
+        padding: 12px 16px;
+      }
+      .timeline {
+        gap: 14px;
+      }
+      .timeline::before {
+        left: 72px;
+      }
+      .t-time {
+        width: 60px;
+        font-size: 13px;
+      }
+      .t-card {
+        padding: 16px 20px;
+      }
+      .t-title {
+        font-size: 15px;
+      }
+      .t-note {
+        font-size: 13px;
+      }
+      #tab-map, #tab-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        align-items: start;
+      }
+      #tab-map.hidden, #tab-info.hidden {
+        display: none !important;
+      }
+      #tab-info .ls-card {
+        margin-bottom: 0;
+      }
+      #tab-info .card {
+        margin-bottom: 0;
+      }
+      .modal-bg {
+        align-items: center;
+      }
+      .modal-box {
+        border-radius: 26px;
+        max-width: 480px;
+      }
+    }
+    /* Interactive Map Styles */
+    .map-card {
+      padding: 12px;
+    }
+    #tripMap {
+      width: 100%;
+      height: 360px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      z-index: 1;
+      background: #e8f2fa;
+    }
+    .map-filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0 10px 0;
+      scrollbar-width: none;
+    }
+    .map-filters::-webkit-scrollbar { display: none; }
+    .map-filter-btn {
+      flex-shrink: 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .map-filter-btn.active {
+      background: var(--ink-light);
+      color: #fff;
+      border-color: var(--ink-light);
+    }
+    .map-pin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .map-pin-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--bg-mid);
+      border: 1px solid var(--line);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .map-pin-item:hover {
+      background: var(--blue);
+    }
+    .map-pin-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .map-pin-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .map-pin-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .map-pin-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .custom-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      border: 2.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(41, 75, 104, 0.28);
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      color: var(--ink);
+      font-family: inherit;
+    }
+    .leaflet-popup-content {
+      margin: 10px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    @media (min-width: 768px) {
+      #tripMap {
+        height: 440px;
+      }
+      #tab-map {
+        grid-template-columns: 1.35fr 0.85fr;
+      }
+      #tab-map .map-span-full {
+        grid-column: 1 / -1;
+      }
+    }
+    /* Weather Tab Styles */
+    .weather-loc-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .weather-loc-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .weather-loc-btn.active {
+      background: var(--ink-light);
+      color: #fff;
+      border-color: var(--ink-light);
+    }
+    .weather-now {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(125deg, #dcecf8 0%, #f7eaf0 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      margin-bottom: 12px;
+    }
+    .weather-temp {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .weather-meta {
+      font-size: 12px;
+      color: var(--ink-light);
+      margin-top: 4px;
+    }
+    .weather-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .weather-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 78px 54px;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--bg-mid);
+      border: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .weather-row.trip-day {
+      background: #eef6fc;
+      border-color: #b7d3ea;
+    }
+    .w-date {
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .w-desc {
+      color: var(--muted);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .w-temps {
+      text-align: right;
+      font-weight: 700;
+      color: var(--ink);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .w-pop {
+      text-align: right;
+      color: var(--ink-light);
+      font-size: 11px;
+      font-weight: 700;
+    }
+    @media (min-width: 768px) {
+      #tab-weather {
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 16px;
+        align-items: start;
+      }
+      #tab-weather.hidden {
+        display: none !important;
+      }
+    }
+    .ropeway-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: #f4f8fb;
+      color: var(--ink-light);
+    }
+    .ropeway-badge.ok {
+      background: #eaf7f1;
+      border-color: #bfe4d2;
+      color: #266a4f;
+    }
+    .ropeway-badge.warn {
+      background: #fff4e8;
+      border-color: #f3d2ad;
+      color: #9a5b13;
+    }
+    .ropeway-card {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--bg-mid);
+      border: 1px solid var(--line);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Subtle falling snow background -->
+  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
+
+  <div class="app-container">
+    <!-- Hero Header -->
+    <header class="hero">
+      <svg class="hero-snow-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
+        <path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/>
+        <path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/>
+      </svg>
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">HOKKAIDO · WINTER 2027</div>
+          <h1>小樽冬日旅行</h1>
+          <div class="hero-sub">2027.01.07 (四) — 01.11 (一)</div>
+        </div>
+        <button id="editToggleBtn" class="edit-btn" onclick="toggleEditMode()">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>瀏覽中</span>
+        </button>
+      </div>
+      <div class="pills">
+        <span class="pill">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+          冬日手帳
+        </span>
+        <span class="pill">5 天 4 夜</span>
+        <span class="pill">平均 -4°C ～ 1°C</span>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+
+      <!-- Tab 1: Itinerary -->
+      <section id="tab-itinerary">
+        <div class="day-tabs" id="dayTabs">
+          <button class="day-tab active" onclick="selectDay('1/7')">
+            <div class="d-label">DAY 1</div>
+            <div class="d-date">1/7</div>
+            <div class="d-week">週四</div>
+          </button>
+          <button class="day-tab" onclick="selectDay('1/8')">
+            <div class="d-label">DAY 2</div>
+            <div class="d-date">1/8</div>
+            <div class="d-week">週五</div>
+          </button>
+          <button class="day-tab" onclick="selectDay('1/9')">
+            <div class="d-label">DAY 3</div>
+            <div class="d-date">1/9</div>
+            <div class="d-week">週六</div>
+          </button>
+          <button class="day-tab" onclick="selectDay('1/10')">
+            <div class="d-label">DAY 4</div>
+            <div class="d-date">1/10</div>
+            <div class="d-week">週日</div>
+          </button>
+          <button class="day-tab" onclick="selectDay('1/11')">
+            <div class="d-label">DAY 5</div>
+            <div class="d-date">1/11</div>
+            <div class="d-week">週一</div>
+          </button>
+        </div>
+
+        <div id="editBanner" class="edit-banner hidden">
+          <span class="edit-banner-text">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            編輯模式：可新增或刪除行程
+          </span>
+          <button class="btn-add-small" onclick="openAddModal()">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            新增
+          </button>
+        </div>
+
+        <div id="itineraryList" class="timeline">
+          <div class="timeline-item">
+            <div class="t-time">05:15</div>
+            <div class="t-dot dot-transport"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-transport">交通</span>
+                  <div class="t-title">桃園機場集合</div>
+                </div>
+                <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=桃園國際機場" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>導航</span></a>
+              </div>
+              <div class="t-note">準備報到與託運行李</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="t-time">07:15</div>
+            <div class="t-dot dot-transport"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-transport">交通</span>
+                  <div class="t-title">起飛前往新千歲 (FD242)</div>
+                </div>
+                <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=新千歲機場" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>導航</span></a>
+              </div>
+              <div class="t-note">預計 12:00 落地新千歲機場</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="t-time">12:00</div>
+            <div class="t-dot dot-transport"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-transport">交通</span>
+                  <div class="t-title">抵達新千歲機場 (CTS)</div>
+                </div>
+                <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=新千歲機場" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>導航</span></a>
+              </div>
+              <div class="t-note">入境、領行李</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="t-time">13:30</div>
+            <div class="t-dot dot-transport"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-transport">交通</span>
+                  <div class="t-title">租車取車 → 前往手稻神社</div>
+                </div>
+                <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=札幌" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>導航</span></a>
+              </div>
+              <div class="t-note">檢查雪胎與車況（車程約 50～75 分鐘）</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="t-time">14:30</div>
+            <div class="t-dot dot-spot"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-spot">景點</span>
+                  <div class="t-title">手稻神社（買單雙板御守）</div>
+                </div>
+                <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=手稲神社+札幌" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>導航</span></a>
+              </div>
+              <div class="t-note">授與時間 09:00～17:00｜單/雙板滑走安全御守 1,000 日圓（停留約 15～20 分鐘後往札幌市區）</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="t-time">16:00</div>
+            <div class="t-dot dot-food"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-food">美食</span>
+                  <div class="t-title">日式燒肉 Totori</div>
+                </div>
+                <a class="map-link" href="https://maps.app.goo.gl/EXQ521Ca7bZUeb518?g_st=ic" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>導航</span></a>
+              </div>
+              <div class="t-note">已訂位</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="t-time">18:30</div>
+            <div class="t-dot dot-hotel"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-hotel">住宿</span>
+                  <div class="t-title">前往小樽・Sakura (3rd Floor, Ryoan)</div>
+                </div>
+                <a class="map-link" href="https://www.google.com/maps/search/?api=1&query=1-8-6+Inaho,+Otaru+City,+Hokkaido+047-0032,+Japan" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg><span>導航</span></a>
+              </div>
+              <div class="t-note">Check-in：1-8-6 Inaho, Otaru City, Hokkaido 047-0032, Japan</div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="t-time">20:00</div>
+            <div class="t-dot dot-spot"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag tag-spot">景點</span>
+                  <div class="t-title">抽吉伊卡哇小樽店整理券</div>
+                </div>
+                <a class="map-link" href="https://lin.ee/Di0FUyj" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg><span>加入LINE</span></a>
+              </div>
+              <div class="t-note">需加入 LINE 好友抽選</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Map -->
+      <section id="tab-map" class="hidden">
+        <div class="card map-card">
+          <div class="card-title" style="padding: 4px 4px 0 4px;">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              北海道景點地圖
+            </span>
+            <button class="map-link" style="border:none; cursor:pointer;" onclick="fitAllMarkers()">顯示全部</button>
+          </div>
+          <div class="map-filters" id="mapFilters">
+            <button class="map-filter-btn active" data-filter="all" onclick="filterMap('all')">全部地點</button>
+            <button class="map-filter-btn" data-filter="1/7" onclick="filterMap('1/7')">1/7</button>
+            <button class="map-filter-btn" data-filter="1/8" onclick="filterMap('1/8')">1/8</button>
+            <button class="map-filter-btn" data-filter="1/9" onclick="filterMap('1/9')">1/9</button>
+            <button class="map-filter-btn" data-filter="1/10" onclick="filterMap('1/10')">1/10</button>
+            <button class="map-filter-btn" data-filter="1/11" onclick="filterMap('1/11')">1/11</button>
+          </div>
+          <div id="tripMap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              已標記地點
+            </span>
+            <span id="pinCount" class="sub-text">0 個</span>
+          </div>
+          <div class="map-pin-list" id="mapPinList"></div>
+        </div>
+
+        <div class="card map-span-full">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              搜尋其他地點
+            </span>
+          </div>
+          <div class="input-row" style="margin-bottom: 0;">
+            <input id="mapQuery" class="text-input" type="text" placeholder="例如：小樽運河、三角市場、天狗山..." />
+            <button class="btn-primary" style="white-space: nowrap;" onclick="searchMap()">Google Maps 搜尋</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Checklist -->
+      <section id="tab-checklist" class="hidden">
+        <div class="input-row">
+          <input id="newCheckItem" class="text-input" type="text" placeholder="新增必買伴手禮或行李..." />
+          <button class="btn-primary" style="white-space: nowrap;" onclick="addCheckItem()">新增</button>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="4"/><path d="m9 12 2 2 4-4"/></svg>
+              行李與必買清單
+            </span>
+            <span id="checkCount" class="sub-text">0/0</span>
+          </div>
+          <div id="checklistContainer"></div>
+        </div>
+      </section>
+
+      <!-- Tab 5: Weather -->
+      <section id="tab-weather" class="hidden">
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+              當週即時天氣預報
+            </span>
+            <button class="map-link" style="border:none; cursor:pointer;" onclick="loadWeather(currentWeatherLoc, true)">重新整理</button>
+          </div>
+          <div class="weather-loc-tabs" id="weatherLocTabs">
+            <button class="weather-loc-btn active" data-loc="otaru" onclick="selectWeatherLoc('otaru')">小樽市區</button>
+            <button class="weather-loc-btn" data-loc="asari" onclick="selectWeatherLoc('asari')">朝里川滑雪場</button>
+            <button class="weather-loc-btn" data-loc="cts" onclick="selectWeatherLoc('cts')">新千歲機場</button>
+          </div>
+          <div id="weatherStatus" class="sub-text" style="margin-bottom:10px;">載入即時預報中...</div>
+          <div id="weatherNow"></div>
+          <div id="weatherList" class="weather-list"></div>
+          <div class="ropeway-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:var(--ink);">天狗山纜車・強風停駛風險</div>
+                <div id="weatherRopewayStatus" class="sub-text" style="margin-top:2px;">載入風速預報中...</div>
+              </div>
+              <a class="map-link" href="https://tenguyama.ckk.chuo-bus.co.jp/" target="_blank" rel="noopener">查看官網公告 ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+              預報說明與穿搭提醒
+            </span>
+          </div>
+          <ul class="tip-list">
+            <li>資料來源為 Open-Meteo 免費即時氣象 API，免申請金鑰，打開頁面或點「重新整理」就會抓取最新預報。</li>
+            <li>一般即時預報提供未來 7～16 天；出發前一週（12/31 起）再點進來就能看到 1/7～1/11 每天最準確的降雪與氣溫。</li>
+            <li>1 月小樽市區常見 -6°C ～ 1°C，朝里川滑雪場氣溫會再低約 2～4°C，建議採洋蔥式穿搭並注意防風防濕。</li>
+            <li>若風速偏高或大雪警報，出發前建議再次確認天狗山纜車與道央自動車道的運行狀態。</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Tab 4: Info & LightSplit -->
+      <section id="tab-info" class="hidden">
+        <div class="ls-card">
+          <div class="ls-title">
+            <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>
+            Lightsplit 分帳群組
+          </div>
+          <div class="sub-text">直接沿用你們現有的群組記帳，不重複計算。</div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="openLightsplit()">
+              開啟 Lightsplit
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+            </button>
+            <button class="btn-secondary" onclick="copyLightsplit()">複製連結</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9.5 6 3"/><path d="m12 9.5 6-6.5"/><path d="M12 9.5V21"/><path d="M6 15h12"/><path d="M6 11h12"/></svg>
+              匯率快速換算
+            </span>
+          </div>
+          <label class="field-label" style="margin-top:0;">參考匯率（1 JPY = TWD）</label>
+          <div class="rate-box">
+            <input id="rateInput" class="text-input" type="number" step="0.0001" value="0.22" style="max-width:110px;" oninput="calcCurrency()" />
+            <input id="jpyInput" class="text-input" type="number" placeholder="輸入日幣 JPY" oninput="calcCurrency()" />
+          </div>
+          <div id="twdResult" class="sub-text" style="margin-top:10px; font-weight:700; color:var(--ink);">約合台幣：NT$ 0</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span class="card-title-left">
+              <svg class="icon icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              航班與住宿備忘
+            </span>
+          </div>
+          <div class="flight-row">
+            <div>
+              <div class="sub-text">去程 1/7</div>
+              <strong style="font-size:14px;">TPE → CTS</strong>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px; font-weight:700; font-family:monospace;">FD242</div>
+              <div class="sub-text">07:15 起飛 / 12:00 抵達</div>
+            </div>
+          </div>
+          <div class="flight-row">
+            <div>
+              <div class="sub-text">回程 1/11</div>
+              <strong style="font-size:14px;">CTS → TPE</strong>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px; font-weight:700; font-family:monospace;">TR893</div>
+              <div class="sub-text">18:15 起飛 / 22:00 抵達</div>
+            </div>
+          </div>
+          <div class="flight-row" style="margin-top:8px; flex-direction:column; align-items:flex-start; gap:4px;">
+            <div class="sub-text">小樽住宿</div>
+            <strong style="font-size:13px;">Sakura (3rd Floor, Ryoan)</strong>
+            <div class="sub-text">1-8-6 Inaho, Otaru City, Hokkaido 047-0032, Japan</div>
+            <a class="map-link" style="margin-top:4px;" href="https://www.google.com/maps/search/?api=1&query=1-8-6+Inaho,+Otaru+City,+Hokkaido+047-0032,+Japan" target="_blank" rel="noopener">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+              開啟住宿導航
+            </a>
+          </div>
+          <label class="field-label">其他預約備註（保存在本機）</label>
+          <textarea id="hotelMemo" rows="3" placeholder="租車公司、Check-in 時間、餐廳預約編號..."></textarea>
+          <div class="btn-row">
+            <button class="btn-secondary" onclick="saveMemo()">儲存備註</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="itinerary" onclick="switchTab('itinerary')">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+        <span>行程</span>
+      </button>
+      <button class="nav-btn" data-tab="map" onclick="switchTab('map')">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>地圖</span>
+      </button>
+      <button class="nav-btn" data-tab="checklist" onclick="switchTab('checklist')">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="4"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>清單</span>
+      </button>
+      <button class="nav-btn" data-tab="weather" onclick="switchTab('weather')">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        <span>天氣</span>
+      </button>
+            <button class="nav-btn" data-tab="info" onclick="switchTab('info')">
+        <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <span>資訊&分帳</span>
+      </button>
+    </nav>
+
+
+    <!-- PIN Lock Modal -->
+    <div id="pinModal" class="modal-bg hidden">
+      <div class="modal-box" style="max-width:340px; text-align:center;">
+        <div class="modal-head">
+          <strong style="color:var(--ink); font-size:16px;">輸入編輯通行碼</strong>
+          <button onclick="closePinModal()" style="border:none; background:none; color:var(--muted); cursor:pointer; display:flex;">
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="sub-text" style="margin-bottom:12px; text-align:left;">請輸入通行碼以解鎖「新增／編輯／刪除」行程功能。</div>
+        <input id="pinInput" class="text-input" type="password" inputmode="numeric" maxlength="10" placeholder="請輸入通行碼" style="text-align:center; font-size:18px; letter-spacing:0.25em; font-weight:700;" onkeydown="if(event.key==='Enter') verifyPin()" />
+        <div id="pinError" class="sub-text" style="color:#b84a68; font-weight:700; margin-top:8px; min-height:16px;"></div>
+        <button class="btn-primary" style="width:100%; margin-top:10px; padding:12px;" onclick="verifyPin()">解鎖編輯模式</button>
+      </div>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div id="addModal" class="modal-bg hidden">
+      <div class="modal-box">
+        <div class="modal-head">
+          <strong id="modalTitle" style="color:var(--ink); font-size:16px;">新增行程項目</strong>
+          <button onclick="closeAddModal()" style="border:none; background:none; color:var(--muted); cursor:pointer; display:flex;">
+            <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label class="field-label">時間</label>
+            <input id="inputTime" type="time" value="14:00" />
+          </div>
+          <div>
+            <label class="field-label">分類</label>
+            <select id="inputType">
+              <option value="spot">景點</option>
+              <option value="food">美食</option>
+              <option value="transport">交通</option>
+              <option value="hotel">住宿</option>
+            </select>
+          </div>
+        </div>
+        <label class="field-label">地點 / 活動名稱</label>
+        <input id="inputTitle" type="text" placeholder="例如：小樽音樂盒堂" />
+        <label class="field-label">備註（選填）</label>
+        <textarea id="inputNote" rows="3" placeholder="例如：整點看蒸汽鐘、預約代號..."></textarea>
+        <button id="modalSubmitBtn" class="btn-primary" style="width:100%; margin-top:14px; padding:12px;" onclick="saveNewItem()">加入當天行程</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LS_KEY = "otaru-snow-journal-v26";
+    const LIGHTSPLIT_URL = "https://liff.line.me/1655320992-Y8GowEpw/g/3PgbPxiWoAhGz3bY9WYx82";
+    const EDIT_PIN = "9527"; // 可自行修改為想要的編輯通行碼
+
+    const ICONS = {
+      lock: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+      unlock: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`,
+      check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+      snow: `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:8px; color:#9bb4c9;"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>`,
+      trash: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>`,
+      nav: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>`,
+      close: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`,
+      extLink: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>`,
+      edit: `<svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`
+    };
+
+    const defaultState = {
+      itinerary: {
+        "1/7": [
+          { id: 1, time: "05:15", type: "transport", title: "桃園機場集合", note: "準備報到與託運行李", url: "https://www.google.com/maps/search/?api=1&query=桃園國際機場" },
+          { id: 2, time: "07:15", type: "transport", title: "起飛前往新千歲 (FD242)", note: "預計 12:00 落地新千歲機場" },
+          { id: 3, time: "12:00", type: "transport", title: "抵達新千歲機場 (CTS)", note: "入境、領行李" },
+          { id: 4, time: "13:30", type: "transport", title: "租車取車 → 前往手稻神社", note: "檢查雪胎與車況（車程約 50～75 分鐘）", url: "https://www.google.com/maps/search/?api=1&query=手稲神社+札幌" },
+          { id: 33, time: "14:30", type: "spot", title: "手稻神社（買單雙板御守）", note: "授與時間 09:00～17:00｜單/雙板滑走安全御守 1,000 日圓（停留約 15～20 分鐘後往札幌市區）", url: "https://www.google.com/maps/search/?api=1&query=手稲神社+札幌" },
+          { id: 5, time: "16:00", type: "food", title: "日式燒肉 Totori", note: "已訂位", url: "https://maps.app.goo.gl/EXQ521Ca7bZUeb518?g_st=ic" },
+          { id: 6, time: "18:30", type: "hotel", title: "前往小樽・Sakura (3rd Floor, Ryoan)", note: "Check-in：1-8-6 Inaho, Otaru City, Hokkaido 047-0032, Japan", url: "https://www.google.com/maps/search/?api=1&query=1-8-6+Inaho,+Otaru+City,+Hokkaido+047-0032,+Japan" },
+          { id: 7, time: "20:00", type: "spot", title: "抽吉伊卡哇小樽店整理券", note: "需加入 LINE 好友抽選", url: "https://lin.ee/Di0FUyj", urlLabel: "加入LINE" }
+        ],
+        "1/8": [
+          { id: 8, time: "08:00", type: "food", title: "早餐推薦（住宿周邊）", note: "・三角市場（味処たけだ / 滝波食堂）：07:00 開門，海鮮丼\n・亀十パン (Kameju Pan)：04:00 開門，老字號麵包\n・石と鉄 STONE and IRON：08:00-10:30，法式吐司/三明治", url: "https://www.google.com/maps/search/?api=1&query=三角市場+小樽" },
+          { id: 9, time: "09:30", type: "spot", title: "市區觀光・出拔小路", note: "復古懷舊小巷與運河周邊散步", url: "https://www.google.com/maps/search/?api=1&query=出抜小路+小樽" },
+          { id: 10, time: "12:00", type: "food", title: "午餐推薦（市區周邊）", note: "・和牛黑澤 小樽運河店（就在出拔小路內，11:00-21:00）\n・出拔小路屋台（Popura Farm 哈密瓜冰、澤崎水產）\n・若雞時代 なると 本店（必吃炸半雞）\n・小樽政壽司 / 魚真（壽司）", url: "https://www.google.com/maps/search/?api=1&query=若鶏時代+なると+本店+小樽" },
+          { id: 11, time: "14:00", type: "spot", title: "築港 Wingbay 商場", note: "商場內有 AEON 超市，可先逛街採買", url: "https://www.google.com/maps/search/?api=1&query=Wing+Bay+Otaru" },
+          { id: 12, time: "16:30", type: "spot", title: "天狗山纜車", note: "冬季來回票價：成人 2,000 日圓\n冬季正常營運：上山末班 19:48 / 下山末班 20:00（約 16:00 日落，16:30 上山剛好拍藍調到夜景）", url: "https://www.google.com/maps/search/?api=1&query=小樽天狗山纜車", statusUrl: "https://tenguyama.ckk.chuo-bus.co.jp/", isRopeway: true },
+          { id: 13, time: "19:00", type: "food", title: "晚餐 & 居酒屋推薦", note: "・和牛黑澤 本店（距住宿步行約 7-10 分鐘，色内1-11-10）\n・花魚や / 居酒屋 庄坊番屋（海鮮居酒屋）\n・小樽啤酒 小樽倉庫 No.1（運河旁精釀啤酒）\n・花園銀座商店街（在地居酒屋街）", url: "https://www.google.com/maps/search/?api=1&query=小樽倉庫No.1" },
+          { id: 14, time: "19:00", type: "spot", title: "超市採買宵夜（打折時段）", note: "・長崎屋 小樽店（唐吉訶德地下室）：距住宿約 400 公尺，步行 5 分鐘\n・AEON Otaru（Wingbay 內）：距住宿開車約 10 分鐘", url: "https://www.google.com/maps/search/?api=1&query=長崎屋+小樽店" }
+        ],
+        "1/9": [
+          { id: 15, time: "08:00", type: "transport", title: "出門前往朝里川滑雪場", note: "車程約 20-25 分鐘，注意雪地行車安全", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 16, time: "08:30", type: "spot", title: "裝備租借", note: "領取雪具、雪衣與護具", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 17, time: "09:30", type: "spot", title: "朝里川滑雪場・全日滑雪", note: "09:30 - 17:00（記得補充水分與休息）", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 18, time: "17:00", type: "spot", title: "歸還裝備", note: "確認隨身物品是否帶齊", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 19, time: "18:00", type: "food", title: "晚餐・花屋 火鍋", note: "地址：北海道小樽市朝里川溫泉2丁目692番地23", url: "https://www.google.com/maps/search/?api=1&query=北海道小樽市朝里川温泉2丁目692番地23" },
+          { id: 20, time: "20:00", type: "hotel", title: "返回住宿・Sakura", note: "1-8-6 Inaho, Otaru City, Hokkaido 047-0032, Japan", url: "https://www.google.com/maps/search/?api=1&query=1-8-6+Inaho,+Otaru+City,+Hokkaido+047-0032,+Japan" }
+        ],
+        "1/10": [
+          { id: 21, time: "08:00", type: "transport", title: "出門前往朝里川滑雪場", note: "車程約 20-25 分鐘，注意雪地行車安全", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 22, time: "08:30", type: "spot", title: "裝備租借", note: "領取雪具、雪衣與護具", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 23, time: "09:30", type: "spot", title: "朝里川滑雪場・全日滑雪", note: "09:30 - 17:00", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 24, time: "17:00", type: "spot", title: "歸還裝備", note: "確認隨身物品是否帶齊", url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+          { id: 25, time: "18:00", type: "hotel", title: "返回住宿・Sakura", note: "先回飯店放裝備、稍作休息", url: "https://www.google.com/maps/search/?api=1&query=1-8-6+Inaho,+Otaru+City,+Hokkaido+047-0032,+Japan" },
+          { id: 26, time: "19:00", type: "spot", title: "打折超市採買宵夜", note: "・長崎屋 小樽店（唐吉訶德地下室）：距住宿約 400 公尺，步行 5 分鐘\n・AEON Otaru（Wingbay 內）：距住宿開車約 10 分鐘", url: "https://www.google.com/maps/search/?api=1&query=長崎屋+小樽店" }
+        ],
+        "1/11": [
+          { id: 27, time: "10:00", type: "hotel", title: "退房 Check-out・Sakura", note: "確認隨身物品、行李上車，準備出發前往新千歲機場", url: "https://www.google.com/maps/search/?api=1&query=1-8-6+Inaho,+Otaru+City,+Hokkaido+047-0032,+Japan" },
+          { id: 28, time: "11:00", type: "food", title: "路上順路小點（墊肚子／上廁所）", note: "・輪厚 PA（道央自動車道・南下）：札幌往千歲路上最大的休息站，停車超方便。推薦下車買支現做的北海道牛奶霜淇淋、現烤麵包、熱騰騰的可樂餅或炸雞串（Zangi），暖胃又解饞。\n・Seicomart（北海道限定超商）：隨處可見、不用繞路，必買 HOT CHEF 現做炸雞／豬排飯糰，還有哈密瓜或牛奶霜淇淋，拿著在車上吃剛剛好。\n・龜十麵包（亀十パン）：如果退房前想在小樽先買好，凌晨 4 點就開門的雞蛋三明治或可樂餅麵包，帶上車當點心超適合。", url: "https://www.google.com/maps/search/?api=1&query=輪厚PA+下り" },
+          { id: 29, time: "12:00", type: "transport", title: "還車", note: "確認加滿油、檢查隨身物品是否帶齊", url: "https://www.google.com/maps/search/?api=1&query=新千歲機場+租車還車" },
+          { id: 32, time: "13:00", type: "spot", title: "抵達新千歲機場・大吃大買", note: "必逛：北海道拉麵道場（一幻拉麵）、函太郎迴轉壽司、Kinotoya 霜淇淋、六花亭、北菓樓、LeTAO", url: "https://www.google.com/maps/search/?api=1&query=新千歲機場" },
+          { id: 30, time: "18:15", type: "transport", title: "起飛返台 (TR893)", note: "新千歲機場 (CTS) → 桃園機場 (TPE)", url: "https://www.google.com/maps/search/?api=1&query=新千歲機場" },
+          { id: 31, time: "22:00", type: "transport", title: "抵達桃園機場 (TPE)", note: "平安回家！" }
+        ]
+      },
+      checklist: [
+        { id: 1, text: "護照 / Visit Japan Web QR code", done: true },
+        { id: 2, text: "台灣駕照與日文譯本（租車必備）", done: false },
+        { id: 3, text: "手機、行動電源、充電器", done: false },
+        { id: 4, text: "雪地防滑鞋 / 簡易冰爪", done: false },
+        { id: 5, text: "保暖外套、手套、毛帽、圍巾", done: false },
+        { id: 6, text: "暖暖包與保濕護唇膏", done: false }
+      ],
+      rate: "0.22",
+      memo: ""
+    };
+
+    let state = JSON.parse(localStorage.getItem(LS_KEY) || "null") || defaultState;
+    let currentDay = "1/7";
+    let isEditMode = false;
+    let editingItemId = null;
+
+    const days = [
+      { id: "1/7", label: "DAY 1", date: "1/7", weekday: "四" },
+      { id: "1/8", label: "DAY 2", date: "1/8", weekday: "五" },
+      { id: "1/9", label: "DAY 3", date: "1/9", weekday: "六" },
+      { id: "1/10", label: "DAY 4", date: "1/10", weekday: "日" },
+      { id: "1/11", label: "DAY 5", date: "1/11", weekday: "一" }
+    ];
+
+    const typeMeta = {
+      spot: { label: "景點", tag: "tag-spot", dot: "dot-spot" },
+      food: { label: "美食", tag: "tag-food", dot: "dot-food" },
+      transport: { label: "交通", tag: "tag-transport", dot: "dot-transport" },
+      hotel: { label: "住宿", tag: "tag-hotel", dot: "dot-hotel" }
+    };
+
+    function saveState() {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    }
+
+    function esc(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function initSnow() {
+      const layer = document.getElementById("snowLayer");
+      for (let i = 0; i < 22; i++) {
+        const flake = document.createElement("div");
+        flake.className = "flake";
+        const size = (Math.random() * 5 + 3).toFixed(1);
+        flake.style.width = size + "px";
+        flake.style.height = size + "px";
+        flake.style.left = (Math.random() * 100).toFixed(1) + "%";
+        flake.style.animationDuration = (Math.random() * 7 + 8).toFixed(1) + "s";
+        flake.style.animationDelay = (Math.random() * 8).toFixed(1) + "s";
+        layer.appendChild(flake);
+      }
+    }
+
+    function renderDayTabs() {
+      const el = document.getElementById("dayTabs");
+      el.innerHTML = days.map(d => `
+        <button class="day-tab ${d.id === currentDay ? "active" : ""}" onclick="selectDay('${d.id}')">
+          <div class="d-label">${d.label}</div>
+          <div class="d-date">${d.date}</div>
+          <div class="d-week">週${d.weekday}</div>
+        </button>
+      `).join("");
+    }
+
+    function renderItinerary() {
+      const list = document.getElementById("itineraryList");
+      const items = (state.itinerary[currentDay] || []).sort((a, b) => a.time.localeCompare(b.time));
+      if (items.length === 0) {
+        list.innerHTML = `<div class="empty-box">${ICONS.snow}<br>這天還沒安排行程<br><span style="font-size:11px;">點右上角「瀏覽中」切換編輯模式即可新增</span></div>`;
+        return;
+      }
+      list.innerHTML = items.map(item => {
+        const meta = typeMeta[item.type] || typeMeta.spot;
+        const mapUrl = item.url || ("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(item.title + " 北海道"));
+        return `
+          <div class="timeline-item">
+            <div class="t-time">${esc(item.time)}</div>
+            <div class="t-dot ${meta.dot}"></div>
+            <div class="t-card">
+              <div class="t-card-head">
+                <div>
+                  <span class="tag ${meta.tag}">${meta.label}</span>
+                  <div class="t-title">${esc(item.title)}</div>
+                </div>
+                ${isEditMode
+                  ? `<div class="card-actions">
+                      <button class="btn-edit" onclick="openEditModal(${item.id})">${ICONS.edit}<span>編輯</span></button>
+                      <button class="btn-del" onclick="deleteItem(${item.id})">${ICONS.trash}<span>刪除</span></button>
+                    </div>`
+                  : `<a class="map-link" href="${esc(mapUrl)}" target="_blank" rel="noopener">${item.urlLabel ? ICONS.extLink : ICONS.nav}<span>${esc(item.urlLabel || "導航")}</span></a>`
+                }
+              </div>
+              ${item.note ? `<div class="t-note">${esc(item.note)}</div>` : ""}
+              ${item.isRopeway && !isEditMode ? `
+                <div style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span id="ropewayWindBadge" class="ropeway-badge" style="margin-top:0;">風速風險檢查中...</span>
+                  <a class="map-link" href="${esc(item.statusUrl || 'https://tenguyama.ckk.chuo-bus.co.jp/')}" target="_blank" rel="noopener">${ICONS.extLink}<span>官網營運狀況</span></a>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById("checklistContainer");
+      const doneCount = state.checklist.filter(i => i.done).length;
+      document.getElementById("checkCount").textContent = `${doneCount}/${state.checklist.length}`;
+      container.innerHTML = state.checklist.map(item => `
+        <div class="check-item">
+          <div class="check-box ${item.done ? "done" : ""}" onclick="toggleCheck(${item.id})">${item.done ? ICONS.check : ""}</div>
+          <div class="check-text ${item.done ? "done" : ""}">${esc(item.text)}</div>
+          <button class="btn-del" style="background:transparent; color:#95abc0; padding:2px 6px;" onclick="removeCheck(${item.id})">${ICONS.close}</button>
+        </div>
+      `).join("");
+    }
+
+    function selectDay(dayId) {
+      currentDay = dayId;
+      renderDayTabs();
+      renderItinerary();
+      if (dayId === "1/8") checkTenguyamaWind(false);
+    }
+
+    function toggleEditMode() {
+      if (!isEditMode) {
+        openPinModal();
+        return;
+      }
+      setEditMode(false);
+    }
+
+    function setEditMode(enabled) {
+      isEditMode = enabled;
+      const btn = document.getElementById("editToggleBtn");
+      btn.innerHTML = isEditMode ? `${ICONS.unlock}<span>編輯中</span>` : `${ICONS.lock}<span>瀏覽中</span>`;
+      btn.classList.toggle("active", isEditMode);
+      document.getElementById("editBanner").classList.toggle("hidden", !isEditMode);
+      renderItinerary();
+    }
+
+    function openPinModal() {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").textContent = "";
+      document.getElementById("pinModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("pinInput").focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById("pinModal").classList.add("hidden");
+    }
+
+    function verifyPin() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === EDIT_PIN) {
+        closePinModal();
+        setEditMode(true);
+      } else {
+        document.getElementById("pinError").textContent = "通行碼錯誤，請再試一次";
+        document.getElementById("pinInput").value = "";
+        document.getElementById("pinInput").focus();
+      }
+    }
+
+    function switchTab(tab) {
+      ["itinerary", "map", "checklist", "weather", "info"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      if (tab === "map") {
+        initTripMap();
+      }
+      if (tab === "weather") {
+        loadWeather(currentWeatherLoc, false);
+        checkTenguyamaWind(false);
+      }
+    }
+
+    function openAddModal() {
+      editingItemId = null;
+      document.getElementById("modalTitle").textContent = "新增行程項目";
+      document.getElementById("modalSubmitBtn").textContent = "加入當天行程";
+      document.getElementById("inputTime").value = "14:00";
+      document.getElementById("inputType").value = "spot";
+      document.getElementById("inputTitle").value = "";
+      document.getElementById("inputNote").value = "";
+      document.getElementById("addModal").classList.remove("hidden");
+    }
+
+    function openEditModal(id) {
+      const items = state.itinerary[currentDay] || [];
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      editingItemId = id;
+      document.getElementById("modalTitle").textContent = "編輯行程項目";
+      document.getElementById("modalSubmitBtn").textContent = "儲存修改";
+      document.getElementById("inputTime").value = item.time || "12:00";
+      document.getElementById("inputType").value = item.type || "spot";
+      document.getElementById("inputTitle").value = item.title || "";
+      document.getElementById("inputNote").value = item.note || "";
+      document.getElementById("addModal").classList.remove("hidden");
+    }
+
+    function closeAddModal() {
+      editingItemId = null;
+      document.getElementById("addModal").classList.add("hidden");
+    }
+
+    function saveNewItem() {
+      const title = document.getElementById("inputTitle").value.trim();
+      if (!title) return;
+      if (!state.itinerary[currentDay]) state.itinerary[currentDay] = [];
+
+      const updatedFields = {
+        time: document.getElementById("inputTime").value || "12:00",
+        type: document.getElementById("inputType").value,
+        title,
+        note: document.getElementById("inputNote").value.trim()
+      };
+
+      if (editingItemId !== null) {
+        const idx = state.itinerary[currentDay].findIndex(i => i.id === editingItemId);
+        if (idx !== -1) {
+          state.itinerary[currentDay][idx] = {
+            ...state.itinerary[currentDay][idx],
+            ...updatedFields
+          };
+        }
+      } else {
+        state.itinerary[currentDay].push({
+          id: Date.now(),
+          ...updatedFields
+        });
+      }
+
+      document.getElementById("inputTitle").value = "";
+      document.getElementById("inputNote").value = "";
+      saveState();
+      closeAddModal();
+      renderItinerary();
+    }
+
+    function deleteItem(id) {
+      state.itinerary[currentDay] = state.itinerary[currentDay].filter(i => i.id !== id);
+      saveState();
+      renderItinerary();
+    }
+
+    function addCheckItem() {
+      const input = document.getElementById("newCheckItem");
+      const text = input.value.trim();
+      if (!text) return;
+      state.checklist.unshift({ id: Date.now(), text, done: false });
+      input.value = "";
+      saveState();
+      renderChecklist();
+    }
+
+    function toggleCheck(id) {
+      const item = state.checklist.find(i => i.id === id);
+      if (item) item.done = !item.done;
+      saveState();
+      renderChecklist();
+    }
+
+    function removeCheck(id) {
+      state.checklist = state.checklist.filter(i => i.id !== id);
+      saveState();
+      renderChecklist();
+    }
+
+    function searchMap() {
+      const q = document.getElementById("mapQuery").value.trim() || "小樽";
+      window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q + " 北海道"), "_blank", "noopener");
+    }
+
+    function openOtaruMap() {
+      window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("小樽 北海道"), "_blank", "noopener");
+    }
+
+    function openLightsplit() {
+      window.open(LIGHTSPLIT_URL, "_blank", "noopener");
+    }
+
+    function copyLightsplit() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(LIGHTSPLIT_URL).then(() => alert("已複製 Lightsplit 連結！"));
+      } else {
+        alert("連結：" + LIGHTSPLIT_URL);
+      }
+    }
+
+    function calcCurrency() {
+      const rate = parseFloat(document.getElementById("rateInput").value) || 0;
+      const jpy = parseFloat(document.getElementById("jpyInput").value) || 0;
+      state.rate = document.getElementById("rateInput").value;
+      saveState();
+      document.getElementById("twdResult").textContent = "約合台幣：NT$ " + Math.round(jpy * rate).toLocaleString();
+    }
+
+    function saveMemo() {
+      state.memo = document.getElementById("hotelMemo").value;
+      saveState();
+      alert("已儲存在這台裝置！");
+    }
+
+
+    // Interactive Map Data & Logic (Leaflet + OpenStreetMap)
+    const MAP_PLACES = [
+      { id: "cts", day: "1/7", days: ["1/7", "1/11"], type: "transport", name: "新千歲機場 (CTS)", note: "1/7 12:00 抵達 & 租車｜1/11 12:00 還車、18:15 起飛", lat: 42.7752, lng: 141.6923, url: "https://www.google.com/maps/search/?api=1&query=新千歲機場" },
+      { id: "teine", day: "1/7", days: ["1/7"], type: "spot", name: "手稻神社（單雙板御守）", note: "1/7 14:30｜授與時間 09:00-17:00，單/雙板御守 1,000 日圓", lat: 43.1189, lng: 141.2421, url: "https://www.google.com/maps/search/?api=1&query=手稲神社+札幌" },
+      { id: "totori", day: "1/7", days: ["1/7"], type: "food", name: "日式燒肉 Totori（已訂位）", note: "1/7 16:00 札幌晚餐", lat: 43.0539, lng: 141.3514, url: "https://maps.app.goo.gl/EXQ521Ca7bZUeb518?g_st=ic" },
+      { id: "hotel", day: "1/7", days: ["1/7", "1/8", "1/9", "1/10", "1/11"], type: "hotel", name: "住宿・Sakura (Ryoan)", note: "1-8-6 Inaho, Otaru City, Hokkaido 047-0032", lat: 43.1968, lng: 140.9964, url: "https://www.google.com/maps/search/?api=1&query=1-8-6+Inaho,+Otaru+City,+Hokkaido+047-0032,+Japan" },
+      { id: "denuki", day: "1/8", days: ["1/8"], type: "spot", name: "出拔小路（小樽運河）", note: "1/8 09:30 市區觀光・懷舊小巷", lat: 43.1977, lng: 141.0029, url: "https://www.google.com/maps/search/?api=1&query=出抜小路+小樽" },
+      { id: "kurosawa_main", day: "1/8", days: ["1/8"], type: "food", name: "和牛黑澤 本店", note: "距住宿步行約 7-10 分鐘｜北海道小樽市色内1-11-10", lat: 43.1982, lng: 141.0007, url: "https://www.google.com/maps/search/?api=1&query=和牛黒沢+本店+小樽" },
+      { id: "kurosawa_canal", day: "1/8", days: ["1/8"], type: "food", name: "和牛黑澤 小樽運河店（出拔小路內）", note: "11:00-21:00｜小樽出拔小路 7", lat: 43.1976, lng: 141.0030, url: "https://www.google.com/maps/search/?api=1&query=和牛黒沢+小樽運河店" },
+      { id: "sankaku", day: "1/8", days: ["1/8"], type: "food", name: "三角市場", note: "住宿旁早餐推薦（海鮮丼）", lat: 43.1973, lng: 140.9946, url: "https://www.google.com/maps/search/?api=1&query=三角市場+小樽" },
+      { id: "wingbay", day: "1/8", days: ["1/8"], type: "spot", name: "築港 Wingbay 商場 / AEON", note: "1/8 14:00 逛街採買・晚間有打折超市", lat: 43.1804, lng: 141.0282, url: "https://www.google.com/maps/search/?api=1&query=Wing+Bay+Otaru" },
+      { id: "tenguyama", day: "1/8", days: ["1/8"], type: "spot", name: "天狗山纜車", note: "1/8 16:30 拍藍調轉夜景（成人來回 2,000 日圓）", lat: 43.1759, lng: 140.9679, url: "https://www.google.com/maps/search/?api=1&query=小樽天狗山纜車" },
+      { id: "donki", day: "1/8", days: ["1/8", "1/10"], type: "spot", name: "長崎屋小樽店（打折超市）", note: "距住宿步行約 5 分鐘・19:00 採買宵夜", lat: 43.1961, lng: 140.9945, url: "https://www.google.com/maps/search/?api=1&query=長崎屋+小樽店" },
+      { id: "asari", day: "1/9", days: ["1/9", "1/10"], type: "spot", name: "朝里川溫泉滑雪場", note: "1/9、1/10 全日滑雪（09:30 - 17:00）", lat: 43.1363, lng: 141.0315, url: "https://www.google.com/maps/search/?api=1&query=朝里川溫泉滑雪場" },
+      { id: "hanaya", day: "1/9", days: ["1/9"], type: "food", name: "花屋 火鍋", note: "1/9 18:00 晚餐｜小樽市朝里川溫泉2丁目692-23", lat: 43.1492, lng: 141.0288, url: "https://www.google.com/maps/search/?api=1&query=北海道小樽市朝里川温泉2丁目692番地23" },
+      { id: "wattsu", day: "1/11", days: ["1/11"], type: "food", name: "輪厚 PA（道央道・南下）", note: "1/11 11:00 回機場順路休息站・霜淇淋／熱食", lat: 42.9317, lng: 141.4839, url: "https://www.google.com/maps/search/?api=1&query=輪厚PA+下り" }
+    ];
+
+    const PIN_COLORS = {
+      spot: "#5b9bd5",
+      food: "#d98aa5",
+      transport: "#5ba392",
+      hotel: "#7b86b8"
+    };
+
+    let tripMap = null;
+    let mapMarkers = {};
+    let currentMapFilter = "all";
+
+    function initTripMap() {
+      if (tripMap) {
+        setTimeout(() => tripMap.invalidateSize(), 120);
+        return;
+      }
+      if (typeof L === "undefined") {
+        document.getElementById("tripMap").innerHTML = `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#718ba1;font-size:13px;padding:16px;text-align:center;">地圖元件載入中或目前無網路連線，請使用下方清單開啟 Google Maps 導航。</div>`;
+        renderMapPinList("all");
+        return;
+      }
+      tripMap = L.map("tripMap", { zoomControl: true }).setView([43.165, 141.01], 11);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "© OpenStreetMap"
+      }).addTo(tripMap);
+
+      renderMapMarkers("all");
+      fitAllMarkers();
+    }
+
+    function renderMapMarkers(filter) {
+      currentMapFilter = filter;
+      if (tripMap && typeof L !== "undefined") {
+        Object.values(mapMarkers).forEach(m => tripMap.removeLayer(m));
+      }
+      mapMarkers = {};
+
+      const list = filter === "all" ? MAP_PLACES : MAP_PLACES.filter(p => p.days.includes(filter));
+      list.forEach((p, idx) => {
+        if (tripMap && typeof L !== "undefined") {
+          const color = PIN_COLORS[p.type] || "#527895";
+          const icon = L.divIcon({
+            className: "",
+            html: `<div class="custom-marker" style="background:${color};">${idx + 1}</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+            popupAnchor: [0, -14]
+          });
+          const marker = L.marker([p.lat, p.lng], { icon }).addTo(tripMap);
+          marker.bindPopup(`
+            <strong>${esc(p.name)}</strong><br>
+            <span style="color:#718ba1;">${esc(p.note)}</span><br>
+            <a href="${esc(p.url)}" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px;color:#294b68;font-weight:700;text-decoration:underline;">開啟 Google Maps 導航 ↗</a>
+          `);
+          mapMarkers[p.id] = marker;
+        }
+      });
+
+      renderMapPinList(filter);
+    }
+
+    function renderMapPinList(filter) {
+      const list = filter === "all" ? MAP_PLACES : MAP_PLACES.filter(p => p.days.includes(filter));
+      document.getElementById("pinCount").textContent = `${list.length} 個`;
+      document.getElementById("mapPinList").innerHTML = list.map((p, idx) => `
+        <div class="map-pin-item" onclick="focusPlace('${p.id}')">
+          <div class="map-pin-left">
+            <div class="map-pin-dot" style="background:${PIN_COLORS[p.type] || "#527895"};"></div>
+            <div style="min-width:0;">
+              <div class="map-pin-title">${idx + 1}. ${esc(p.name)}</div>
+              <div class="map-pin-sub">${esc(p.days.join(" / "))} ・ ${esc(p.note)}</div>
+            </div>
+          </div>
+          <a class="map-link" href="${esc(p.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">導航</a>
+        </div>
+      `).join("");
+    }
+
+    function filterMap(filter) {
+      document.querySelectorAll(".map-filter-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.filter === filter);
+      });
+      renderMapMarkers(filter);
+      fitAllMarkers();
+    }
+
+    function fitAllMarkers() {
+      if (!tripMap || typeof L === "undefined") return;
+      const ms = Object.values(mapMarkers);
+      if (ms.length === 0) return;
+      const group = L.featureGroup(ms);
+      tripMap.fitBounds(group.getBounds().pad(0.18));
+    }
+
+    function focusPlace(id) {
+      const p = MAP_PLACES.find(x => x.id === id);
+      if (!p) return;
+      if (tripMap && mapMarkers[id]) {
+        tripMap.setView([p.lat, p.lng], 15, { animate: true });
+        mapMarkers[id].openPopup();
+      } else {
+        window.open(p.url, "_blank", "noopener");
+      }
+    }
+
+
+    // Live Weather Forecast (Open-Meteo API, no API key required)
+    const WEATHER_LOCS = {
+      otaru: { name: "小樽市區", lat: 43.1907, lng: 140.9947 },
+      asari: { name: "朝里川滑雪場", lat: 43.1363, lng: 141.0315 },
+      cts: { name: "新千歲機場", lat: 42.7752, lng: 141.6923 }
+    };
+    let currentWeatherLoc = "otaru";
+    let weatherCache = {};
+
+    function wmoText(code) {
+      if (code === 0) return "晴朗";
+      if (code === 1 || code === 2) return "晴時多雲";
+      if (code === 3) return "陰天";
+      if (code === 45 || code === 48) return "有霧";
+      if (code >= 51 && code <= 57) return "毛毛雨";
+      if (code >= 61 && code <= 67) return "下雨";
+      if (code >= 71 && code <= 77) return "下雪";
+      if (code >= 80 && code <= 82) return "陣雨";
+      if (code === 85 || code === 86) return "陣雪";
+      if (code >= 95) return "雷雨";
+      return "多雲";
+    }
+
+    function selectWeatherLoc(loc) {
+      currentWeatherLoc = loc;
+      document.querySelectorAll(".weather-loc-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.loc === loc);
+      });
+      loadWeather(loc, false);
+    }
+
+    async function loadWeather(loc, force) {
+      const info = WEATHER_LOCS[loc] || WEATHER_LOCS.otaru;
+      const statusEl = document.getElementById("weatherStatus");
+      const nowEl = document.getElementById("weatherNow");
+      const listEl = document.getElementById("weatherList");
+
+      if (!force && weatherCache[loc] && (Date.now() - weatherCache[loc].ts < 10 * 60 * 1000)) {
+        renderWeather(info, weatherCache[loc].data);
+        return;
+      }
+
+      statusEl.textContent = `正在更新「${info.name}」最新氣象預報...`;
+      try {
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${info.lat}&longitude=${info.lng}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=7`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("API error");
+        const data = await res.json();
+        weatherCache[loc] = { ts: Date.now(), data };
+        renderWeather(info, data);
+      } catch (e) {
+        statusEl.textContent = "目前無法連線取得即時預報，請確認網路連線後再點「重新整理」。";
+        nowEl.innerHTML = "";
+        listEl.innerHTML = "";
+      }
+    }
+
+    function renderWeather(info, data) {
+      const statusEl = document.getElementById("weatherStatus");
+      const nowEl = document.getElementById("weatherNow");
+      const listEl = document.getElementById("weatherList");
+
+      const c = data.current || {};
+      const updatedTime = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
+      statusEl.textContent = `${info.name}・最後更新 ${updatedTime}（日本時間預報）`;
+
+      nowEl.innerHTML = `
+        <div class="weather-now">
+          <div>
+            <div style="font-size:12px; color:var(--muted); font-weight:700;">現在氣溫 ・ ${esc(info.name)}</div>
+            <div class="weather-temp">${c.temperature_2m !== undefined ? Math.round(c.temperature_2m) : "--"}°C</div>
+            <div class="weather-meta">${wmoText(c.weather_code)} ・ 風速 ${c.wind_speed_10m !== undefined ? Math.round(c.wind_speed_10m) : "--"} km/h</div>
+          </div>
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--ink-light)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+        </div>
+      `;
+
+      const d = data.daily || {};
+      const times = d.time || [];
+      const wkNames = ["日", "一", "二", "三", "四", "五", "六"];
+      listEl.innerHTML = times.map((t, i) => {
+        const dt = new Date(t + "T00:00:00+09:00");
+        const mmdd = `${dt.getMonth() + 1}/${dt.getDate()}`;
+        const wk = wkNames[dt.getDay()];
+        const isTrip = ["1/7", "1/8", "1/9", "1/10", "1/11"].includes(mmdd);
+        const maxT = Math.round(d.temperature_2m_max[i]);
+        const minT = Math.round(d.temperature_2m_min[i]);
+        const pop = d.precipitation_probability_max && d.precipitation_probability_max[i] !== null ? d.precipitation_probability_max[i] : "--";
+        return `
+          <div class="weather-row ${isTrip ? "trip-day" : ""}">
+            <div class="w-date">${mmdd} (${wk})</div>
+            <div class="w-desc">${wmoText(d.weather_code[i])}</div>
+            <div class="w-temps">${minT}° / ${maxT}°C</div>
+            <div class="w-pop">${pop}%</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+
+    // Tenguyama Ropeway live wind risk check (Open-Meteo)
+    let tenguWindCache = null;
+    async function checkTenguyamaWind(force) {
+      if (!force && tenguWindCache && (Date.now() - tenguWindCache.ts < 10 * 60 * 1000)) {
+        applyTenguyamaWindUI(tenguWindCache.data);
+        return;
+      }
+      try {
+        const url = "https://api.open-meteo.com/v1/forecast?latitude=43.1759&longitude=140.9679&current=wind_speed_10m,wind_gusts_10m&timezone=Asia%2FTokyo&forecast_days=1";
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("API error");
+        const data = await res.json();
+        tenguWindCache = { ts: Date.now(), data };
+        applyTenguyamaWindUI(data);
+      } catch (e) {
+        applyTenguyamaWindUI(null);
+      }
+    }
+
+    function applyTenguyamaWindUI(data) {
+      const badge = document.getElementById("ropewayWindBadge");
+      const cardEl = document.getElementById("weatherRopewayStatus");
+      if (!data || !data.current) {
+        if (badge) {
+          badge.className = "ropeway-badge";
+          badge.textContent = "無法取得風速，請點右側確認官網";
+        }
+        if (cardEl) cardEl.textContent = "目前無法取得即時風速，請直接點擊右側官網確認運行狀況。";
+        return;
+      }
+      const wind = Math.round(data.current.wind_speed_10m || 0);
+      const gusts = Math.round(data.current.wind_gusts_10m || 0);
+      const isHigh = wind >= 30 || gusts >= 45;
+      if (badge) {
+        badge.className = "ropeway-badge " + (isHigh ? "warn" : "ok");
+        badge.textContent = isHigh
+          ? `風速偏強（${wind} km/h，陣風 ${gusts}），出發前請確認官網`
+          : `風速平穩（${wind} km/h），預計正常運行`;
+      }
+      if (cardEl) {
+        cardEl.textContent = isHigh
+          ? `目前風速 ${wind} km/h（陣風 ${gusts} km/h）偏強，纜車有停駛風險，建議出發前確認官網公告。`
+          : `目前風速 ${wind} km/h（陣風 ${gusts} km/h）平穩，預計正常運行。`;
+      }
+    }
+
+    // Initialize
+    initSnow();
+    document.getElementById("rateInput").value = state.rate || "0.22";
+    document.getElementById("hotelMemo").value = state.memo || "";
+    renderDayTabs();
+    renderItinerary();
+    renderChecklist();
+  </script>
+</body>
+</html>
